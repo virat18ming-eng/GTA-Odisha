@@ -1,0 +1,165 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all (Pillar 1)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Helpers ---
+    function isAuthenticated() {
+      return request.auth != null &&
+        request.auth.uid != null &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalPhotoUrl(val) {
+      return val is string && val.size() <= 512 && (val == '' || val.matches('^https://.*'));
+    }
+
+    function isValidPlayerProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'photoURL',
+          'cash', 'bankBalance', 'xp', 'playerX', 'playerZ',
+          'activeOutfit', 'activeHair', 'activeBeard',
+          'ownedOutfits', 'ownedVehicles', 'ownedHouses',
+          'discoveredIds', 'completedMissionIds', 'unlockedAchievements',
+          'inventory', 'transactions', 'festivalMode',
+          'timeOfDay', 'weather', 'stuntsCompleted',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'photoURL',
+          'cash', 'bankBalance', 'xp', 'playerX', 'playerZ',
+          'activeOutfit', 'activeHair', 'activeBeard',
+          'ownedOutfits', 'ownedVehicles', 'ownedHouses',
+          'discoveredIds', 'completedMissionIds', 'unlockedAchievements',
+          'inventory', 'transactions', 'festivalMode',
+          'timeOfDay', 'weather', 'stuntsCompleted',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidString(data.displayName, 1, 64)
+        && isValidString(data.email, 3, 128)
+        && data.email == request.auth.token.email
+        && isValidOptionalPhotoUrl(data.photoURL)
+        && data.cash is number && data.cash >= 0 && data.cash <= 50000000
+        && data.bankBalance is number && data.bankBalance >= 0 && data.bankBalance <= 50000000
+        && data.xp is number && data.xp >= 0 && data.xp <= 10000000
+        && data.playerX is number && data.playerX >= -260 && data.playerX <= 260
+        && data.playerZ is number && data.playerZ >= -260 && data.playerZ <= 260
+        && data.activeOutfit in ['street', 'kurta', 'beach', 'tactical']
+        && data.activeHair in ['classic', 'pompadour', 'buzz', 'long']
+        && data.activeBeard in ['none', 'stubble', 'full']
+        && data.ownedOutfits is list && data.ownedOutfits.size() >= 1 && data.ownedOutfits.size() <= 12
+        && data.ownedVehicles is list && data.ownedVehicles.size() >= 1 && data.ownedVehicles.size() <= 16
+        && data.ownedHouses is list && data.ownedHouses.size() >= 1 && data.ownedHouses.size() <= 12
+        && data.discoveredIds is list && data.discoveredIds.size() <= 60
+        && data.completedMissionIds is list && data.completedMissionIds.size() <= 40
+        && data.unlockedAchievements is list && data.unlockedAchievements.size() <= 40
+        && data.inventory is list && data.inventory.size() <= 40
+        && data.transactions is list && data.transactions.size() <= 35
+        && data.festivalMode in ['none', 'rath_yatra', 'diwali']
+        && data.timeOfDay is number && data.timeOfDay >= 0 && data.timeOfDay < 24
+        && data.weather in ['clear', 'monsoon', 'mist']
+        && data.stuntsCompleted is int && data.stuntsCompleted >= 0 && data.stuntsCompleted <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'rankName', 'cash', 'xp',
+          'missionsDone', 'landmarksFound', 'stuntsCompleted', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'rankName', 'cash', 'xp',
+          'missionsDone', 'landmarksFound', 'stuntsCompleted', 'updatedAt'
+        ])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidString(data.displayName, 1, 64)
+        && isValidString(data.rankName, 2, 48)
+        && data.cash is number && data.cash >= 0 && data.cash <= 100000000
+        && data.xp is number && data.xp >= 0 && data.xp <= 10000000
+        && data.missionsDone is int && data.missionsDone >= 0 && data.missionsDone <= 100
+        && data.landmarksFound is int && data.landmarksFound >= 0 && data.landmarksFound <= 100
+        && data.stuntsCompleted is int && data.stuntsCompleted >= 0 && data.stuntsCompleted <= 100000
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Private Owner-Only Player Cloud Saves ---
+    match /players/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidPlayerProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidPlayerProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'displayName', 'email', 'photoURL',
+          'cash', 'bankBalance', 'xp', 'playerX', 'playerZ',
+          'activeOutfit', 'activeHair', 'activeBeard',
+          'ownedOutfits', 'ownedVehicles', 'ownedHouses',
+          'discoveredIds', 'completedMissionIds', 'unlockedAchievements',
+          'inventory', 'transactions', 'festivalMode',
+          'timeOfDay', 'weather', 'stuntsCompleted', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // --- Public Non-PII Odisha Street Leaderboard ---
+    match /leaderboard/{userId} {
+      allow get, list: if isAuthenticated();
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'displayName', 'rankName', 'cash', 'xp',
+          'missionsDone', 'landmarksFound', 'stuntsCompleted', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+  }
+}

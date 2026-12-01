@@ -1,0 +1,123 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Authenticated GTA Odisha player cloud save state and progression.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID of the player" },
+        "displayName": { "type": "string", "description": "Player display name" },
+        "email": { "type": "string", "format": "email", "description": "Player verified email address" },
+        "photoURL": { "type": "string", "description": "Avatar photo URL" },
+        "cash": { "type": "number", "description": "In-game wallet cash in INR" },
+        "bankBalance": { "type": "number", "description": "State Bank of Odisha balance in INR" },
+        "xp": { "type": "number", "description": "Player experience points" },
+        "playerX": { "type": "number", "description": "World X coordinate" },
+        "playerZ": { "type": "number", "description": "World Z coordinate" },
+        "activeOutfit": { "type": "string", "enum": ["street", "kurta", "beach", "tactical"] },
+        "activeHair": { "type": "string", "enum": ["classic", "pompadour", "buzz", "long"] },
+        "activeBeard": { "type": "string", "enum": ["none", "stubble", "full"] },
+        "ownedOutfits": { "type": "array", "items": { "type": "string" } },
+        "ownedVehicles": { "type": "array", "items": { "type": "string" } },
+        "ownedHouses": { "type": "array", "items": { "type": "string" } },
+        "discoveredIds": { "type": "array", "items": { "type": "string" } },
+        "completedMissionIds": { "type": "array", "items": { "type": "string" } },
+        "unlockedAchievements": { "type": "array", "items": { "type": "string" } },
+        "inventory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": { "type": "string" },
+              "qty": { "type": "integer" }
+            }
+          }
+        },
+        "transactions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "timestamp": { "type": "string" },
+              "label": { "type": "string" },
+              "category": { "type": "string" },
+              "amount": { "type": "number" },
+              "account": { "type": "string" }
+            }
+          }
+        },
+        "festivalMode": { "type": "string", "enum": ["none", "rath_yatra", "diwali"] },
+        "timeOfDay": { "type": "number" },
+        "weather": { "type": "string", "enum": ["clear", "monsoon", "mist"] },
+        "stuntsCompleted": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "cash",
+        "bankBalance",
+        "xp",
+        "playerX",
+        "playerZ",
+        "activeOutfit",
+        "activeHair",
+        "activeBeard",
+        "ownedOutfits",
+        "ownedVehicles",
+        "ownedHouses",
+        "discoveredIds",
+        "completedMissionIds",
+        "unlockedAchievements",
+        "inventory",
+        "transactions",
+        "festivalMode",
+        "timeOfDay",
+        "weather",
+        "stuntsCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII Odisha street legend ranking entry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID of the player" },
+        "displayName": { "type": "string", "description": "Public player handle" },
+        "rankName": { "type": "string", "description": "Odisha street rank title" },
+        "cash": { "type": "number", "description": "Total net worth (wallet + bank)" },
+        "xp": { "type": "number", "description": "Total XP earned" },
+        "missionsDone": { "type": "integer", "description": "Count of completed missions" },
+        "landmarksFound": { "type": "integer", "description": "Count of discovered Odisha landmarks" },
+        "stuntsCompleted": { "type": "integer", "description": "Count of completed stunt jumps" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "rankName",
+        "cash",
+        "xp",
+        "missionsDone",
+        "landmarksFound",
+        "stuntsCompleted",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/players/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Private owner-only cloud save document keyed by Firebase Auth UID."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII leaderboard entries readable by authenticated players and writable only by the owner."
+    }
+  }
+}

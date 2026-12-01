@@ -1,0 +1,6 @@
+{
+  "name": "GTA ODISHA",
+  "description": "A playable 3D open-world action-adventure game set across Odisha, India—featuring Bhubaneswar, Puri, Cuttack, Konark, Chilika Lake, Hirakud Dam, Indian vehicles, missions, dynamic weather, and police chases.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
